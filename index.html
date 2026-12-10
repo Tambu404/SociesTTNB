@@ -90,6 +90,7 @@ const CARPETA = "carnets/";
 const DEMO = "dni,socie,frente,dorso\n00000000,0000,0000-frente.png,0000-dorso.png"; // se usa si SHEET_CSV_URL está vacío
 
 const $ = id => document.getElementById(id);
+if(!SHEET_CSV_URL){ const d=document.createElement("div"); d.style.cssText="background:#ffe08a;color:#3a2a00;padding:8px 12px;font:600 13px Montserrat,sans-serif;text-align:center"; d.textContent="MODO DEMOSTRACIÓN: falta pegar el link de la planilla en SHEET_CSV_URL (solo funciona el DNI 00000000)."; document.body.prepend(d); }
 (function(){
   const root=document.documentElement;
   try{ const t=localStorage.getItem("tema"); if(t) root.dataset.theme=t; }catch(e){}
@@ -117,10 +118,20 @@ function parseCSV(t){
   const h=out[0].map(x=>x.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
   return out.slice(1).map(a=>{const o={};h.forEach((k,i)=>o[k]=(a[i]||"").trim());return o;});
 }
+function csvUrl(u){
+  u=u.trim();
+  const gid=(u.match(/[?&#]gid=(\d+)/)||[])[1];
+  let m=u.match(/\/spreadsheets\/d\/e\/([^\/?#]+)/);
+  if(m) return "https://docs.google.com/spreadsheets/d/e/"+m[1]+"/pub?output=csv"+(gid?"&gid="+gid+"&single=true":"");
+  m=u.match(/\/spreadsheets\/d\/([^\/?#]+)/);
+  if(m) return "https://docs.google.com/spreadsheets/d/"+m[1]+"/gviz/tq?tqx=out:csv"+(gid?"&gid="+gid:"");
+  return u;
+}
 async function load(){
   if(rows) return rows;
-  const txt = SHEET_CSV_URL ? await (await fetch(SHEET_CSV_URL)).text() : DEMO;
-  if(/^\s*</.test(txt)) throw new Error("El link no devuelve un CSV");
+  let txt=DEMO;
+  if(SHEET_CSV_URL){ const r=await fetch(csvUrl(SHEET_CSV_URL)); if(!r.ok) throw new Error("HTTP "+r.status); txt=await r.text(); }
+  if(/^\s*</.test(txt)) throw new Error("el link no devuelve un CSV; la hoja no está publicada");
   rows = parseCSV(txt); console.log("Columnas detectadas:", rows[0]?Object.keys(rows[0]):[], "Filas:", rows.length); return rows;
 }
 const digits = s => { const d=String(s).replace(/\D/g,"").replace(/^0+/,""); return d===""&&/\d/.test(s)?"0":d; };
@@ -133,7 +144,7 @@ async function search(){
   const n=digits($("q").value);
   if(!n){ err.textContent="Ingresá tu DNI o tu número de socie."; return; }
   let data;
-  try{ data=await load(); }catch(e){ err.textContent="No pudimos cargar la lista de socies. Probá de nuevo en unos minutos."; return; }
+  try{ data=await load(); }catch(e){ console.error("Error al cargar la planilla:",e); err.textContent="No pudimos cargar la lista de socies ("+(e.message==="Failed to fetch"?"no se pudo conectar con Google Sheets":e.message)+"). Probá de nuevo en unos minutos."; return; }
   const s=data.find(r=>digits(F.dni(r))===n||digits(F.socie(r))===n);
   if(s&&(!F.frente(s)||!F.dorso(s))){ $("res").style.display="none"; err.textContent="Encontramos tu número, pero todavía falta cargar las imágenes de tu carnet en la planilla."; return; }
   if(!s){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
