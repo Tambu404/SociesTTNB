@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Carnet de Socies – Liga Deportiva TTNB</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -83,7 +85,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
    2) Pegá acá el link que te da.
    Columnas de la planilla (primera fila = títulos): dni | socie | frente | dorso
    "frente" y "dorso" pueden ser un nombre de archivo (se busca en la carpeta CARPETA) o un link completo a la imagen. */
-const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTXoBunjyzV5zb_0-3pxRHT8OIAVw1BtX8Od1OxHOPk-Fw13hS3MzjUwivse_OXzC-S-YWx2HfeJTqE/pubhtml";           // ← pegá acá el link del CSV
+const SHEET_CSV_URL = "";           // ← pegá acá el link del CSV
 const CARPETA = "carnets/";
 const DEMO = "dni,socie,frente,dorso\n00000000,0000,0000-frente.png,0000-dorso.png"; // se usa si SHEET_CSV_URL está vacío
 
@@ -100,6 +102,7 @@ const $ = id => document.getElementById(id);
 let rows = null, current = null;
 
 function parseCSV(t){
+  t=t.replace(/^\uFEFF/,"");
   const out=[]; let r=[], f="", q=false;
   for(let i=0;i<t.length;i++){
     const c=t[i];
@@ -117,9 +120,12 @@ function parseCSV(t){
 async function load(){
   if(rows) return rows;
   const txt = SHEET_CSV_URL ? await (await fetch(SHEET_CSV_URL)).text() : DEMO;
-  rows = parseCSV(txt); return rows;
+  if(/^\s*</.test(txt)) throw new Error("El link no devuelve un CSV");
+  rows = parseCSV(txt); console.log("Columnas detectadas:", rows[0]?Object.keys(rows[0]):[], "Filas:", rows.length); return rows;
 }
 const digits = s => { const d=String(s).replace(/\D/g,"").replace(/^0+/,""); return d===""&&/\d/.test(s)?"0":d; };
+const pick=(r,names)=>{const k=Object.keys(r).find(k=>names.some(n=>k.includes(n)));return k?r[k]:"";};
+const F={dni:r=>pick(r,["dni","documento"]),socie:r=>pick(r,["socie","socio","socia","numero","nro"]),frente:r=>pick(r,["frente"]),dorso:r=>pick(r,["dorso"])};
 const src = v => /^(https?:)?\/\//.test(v)||v.startsWith("/")?v:CARPETA+v;
 
 async function search(){
@@ -128,9 +134,10 @@ async function search(){
   if(!n){ err.textContent="Ingresá tu DNI o tu número de socie."; return; }
   let data;
   try{ data=await load(); }catch(e){ err.textContent="No pudimos cargar la lista de socies. Probá de nuevo en unos minutos."; return; }
-  const s=data.find(r=>digits(r.dni||"")===n||digits(r.socie||r.socio||"")===n);
-  if(!s||!s.frente||!s.dorso){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
-  current={socie:s.socie||s.socio||n, f:src(s.frente), b:src(s.dorso)};
+  const s=data.find(r=>digits(F.dni(r))===n||digits(F.socie(r))===n);
+  if(s&&(!F.frente(s)||!F.dorso(s))){ $("res").style.display="none"; err.textContent="Encontramos tu número, pero todavía falta cargar las imágenes de tu carnet en la planilla."; return; }
+  if(!s){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
+  current={socie:F.socie(s)||n, f:src(F.frente(s)), b:src(F.dorso(s))};
   $("imf").src=current.f; $("imb").src=current.b;
   $("res").style.display="block"; $("res").scrollIntoView({behavior:"smooth"});
 }
