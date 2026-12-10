@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Carnet de Socies – Liga Deportiva TTNB</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf7ff;--fg:#231532;--card:#fff;--muted:#6b5b80;--line:#e3d9f0;--accent:#7b5cc4;--btnfg:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150d20;--fg:#f4eefc;--card:#221534;--muted:#b3a3c9;--line:#3a2a52;--accent:#b79cf0;--btnfg:#150d20}}
+:root[data-theme="dark"]{--bg:#150d20;--fg:#f4eefc;--card:#221534;--muted:#b3a3c9;--line:#3a2a52;--accent:#b79cf0;--btnfg:#150d20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Montserrat',system-ui,sans-serif;line-height:1.45;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header,footer{border-color:var(--line)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:640px;margin:0 auto;padding:14px 16px;border-bottom:1px solid var(--line)}
+.brand{font-family:'Breaker Rocking','Bebas Neue',Impact,sans-serif;font-size:28px;letter-spacing:1px;line-height:1;color:var(--fg);text-decoration:none}
+.tools{display:flex;gap:8px}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:50%;background:transparent;color:var(--fg);border:1px solid var(--line);cursor:pointer;text-decoration:none}
+.ib:hover{border-color:var(--accent);color:var(--accent)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#logo{display:block;max-width:180px;max-height:120px;width:auto;height:auto;margin:0 auto 16px}
+footer{max-width:640px;margin:0 auto;padding:20px 16px 32px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;color:var(--muted);font-size:14px}
+footer a{display:inline-flex;align-items:center;gap:6px;color:var(--fg);text-decoration:none}
+footer a:hover{color:var(--accent)}
+footer svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:640px;margin:0 auto;padding:24px 16px 24px}
+h1{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:44px;margin:0;letter-spacing:1px;line-height:1}
+h1 span:nth-child(1){color:#f28db6}h1 span:nth-child(2){color:#5fb8e8}h1 span:nth-child(3){color:#e8b800}h1 span:nth-child(4){color:#a78bdb}
+.sub{color:var(--muted);margin:6px 0 20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-weight:600;margin-bottom:8px}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+button{font:inherit;font-weight:600;padding:12px 16px;border:0;border-radius:10px;background:var(--accent);color:var(--btnfg);cursor:pointer}
+button.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.err{color:#d6336c;margin:10px 0 0;min-height:1.2em}
+#res{display:none;margin-top:20px}
+.lbl{font-family:'Bebas Neue',Impact,sans-serif;font-size:22px;letter-spacing:1px;margin:14px 0 6px;color:var(--muted)}
+.cardimg{width:100%;height:auto;aspect-ratio:1016/638;border-radius:3.2%;box-shadow:0 4px 18px rgba(0,0,0,.25);display:block;background:var(--line)}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.dl button{flex:1 1 140px}
+.err a{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#" aria-label="Liga Deportiva TTNB">Liga Deportiva TTNB</a>
+  <div class="tools">
+    <a class="ib" href="https://www.instagram.com/LigaDeportivaTTNB" target="_blank" rel="noopener" aria-label="Instagram de la liga"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></a>
+    <button class="ib" id="theme" type="button" aria-label="Cambiar entre modo claro y oscuro"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+<main>
+<img id="logo" src="logo.png" alt="Logo de la Liga Deportiva TTNB" onerror="this.style.display='none'">
+<h1>Carnet de <span>T</span><span>T</span><span>N</span><span>B</span></h1>
+<p class="sub">Liga Deportiva Travesti, Trans y No Binaria. Ingresá tu DNI o tu número de socie para ver y descargar tu carnet.</p>
+<div class="box">
+  <label for="q">DNI o N.º de socie</label>
+  <div class="row">
+    <input id="q" inputmode="numeric" autocomplete="off" placeholder="Ej.: 40123456 o 0012">
+    <button id="go" type="button">Buscar</button>
+  </div>
+  <div class="err" id="err" role="alert"></div>
+</div>
+<section id="res">
+  <div class="lbl">FRENTE</div><img class="cardimg" id="imf" alt="Frente del carnet">
+  <div class="lbl">DORSO</div><img class="cardimg" id="imb" alt="Dorso del carnet">
+  <div class="dl">
+    <button type="button" id="d-f">Descargar frente</button>
+    <button type="button" id="d-b">Descargar dorso</button>
+    <button type="button" class="alt" id="d-both">Descargar ambos</button>
+    <button type="button" id="share" hidden>Compartir</button>
+  </div>
+</section>
+</main>
+<footer>
+  <a href="https://www.instagram.com/LigaDeportivaTTNB" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@LigaDeportivaTTNB</a>
+  <a href="mailto:ligadeportivattnb@gmail.com"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>ligadeportivattnb@gmail.com</a>
+</footer>
+<script>
+/* ============ CONFIGURACIÓN ============
+   1) En tu Google Sheets: Archivo > Compartir > Publicar en la web > elegí la hoja y "Valores separados por comas (.csv)" > Publicar.
+   2) Pegá acá el link que te da.
+   Columnas de la planilla (primera fila = títulos): dni | socie | frente | dorso
+   "frente" y "dorso" pueden ser un nombre de archivo (se busca en la carpeta CARPETA) o un link completo a la imagen. */
+const SHEET_CSV_URL = "";           // ← pegá acá el link del CSV
+const CARPETA = "carnets/";
+const DEMO = "dni,socie,frente,dorso\n00000000,0000,0000-frente.png,0000-dorso.png"; // se usa si SHEET_CSV_URL está vacío
+
+const $ = id => document.getElementById(id);
+(function(){
+  const root=document.documentElement;
+  try{ const t=localStorage.getItem("tema"); if(t) root.dataset.theme=t; }catch(e){}
+  $("theme").onclick=()=>{
+    const dark = root.dataset.theme ? root.dataset.theme==="dark" : matchMedia("(prefers-color-scheme:dark)").matches;
+    const n = dark?"light":"dark"; root.dataset.theme=n;
+    try{ localStorage.setItem("tema",n); }catch(e){}
+  };
+})();
+let rows = null, current = null;
+
+function parseCSV(t){
+  const out=[]; let r=[], f="", q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c=='"'){ if(t[i+1]=='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c=='"') q=true;
+    else if(c==','){ r.push(f); f=""; }
+    else if(c=='\n'||c=='\r'){ if(c=='\r'&&t[i+1]=='\n') i++; r.push(f); f=""; if(r.some(x=>x.trim()!=="")) out.push(r); r=[]; }
+    else f+=c;
+  }
+  r.push(f); if(r.some(x=>x.trim()!=="")) out.push(r);
+  if(!out.length) return [];
+  const h=out[0].map(x=>x.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+  return out.slice(1).map(a=>{const o={};h.forEach((k,i)=>o[k]=(a[i]||"").trim());return o;});
+}
+async function load(){
+  if(rows) return rows;
+  const txt = SHEET_CSV_URL ? await (await fetch(SHEET_CSV_URL)).text() : DEMO;
+  rows = parseCSV(txt); return rows;
+}
+const digits = s => { const d=String(s).replace(/\D/g,"").replace(/^0+/,""); return d===""&&/\d/.test(s)?"0":d; };
+const src = v => /^(https?:)?\/\//.test(v)||v.startsWith("/")?v:CARPETA+v;
+
+async function search(){
+  const err=$("err"); err.textContent="";
+  const n=digits($("q").value);
+  if(!n){ err.textContent="Ingresá tu DNI o tu número de socie."; return; }
+  let data;
+  try{ data=await load(); }catch(e){ err.textContent="No pudimos cargar la lista de socies. Probá de nuevo en unos minutos."; return; }
+  const s=data.find(r=>digits(r.dni||"")===n||digits(r.socie||r.socio||"")===n);
+  if(!s||!s.frente||!s.dorso){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
+  current={socie:s.socie||s.socio||n, f:src(s.frente), b:src(s.dorso)};
+  $("imf").src=current.f; $("imb").src=current.b;
+  $("res").style.display="block"; $("res").scrollIntoView({behavior:"smooth"});
+}
+async function save(url,name){
+  try{
+    const blob=await (await fetch(url)).blob();
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){
+    const a=document.createElement("a"); a.href=url; a.download=name; a.target="_blank"; a.click();
+  }
+}
+async function share(){
+  try{
+    const get=async(u,n)=>new File([await (await fetch(u)).blob()],n,{type:"image/png"});
+    const files=[await get(current.f,nm("frente")),await get(current.b,nm("dorso"))];
+    await navigator.share({files,title:"Mi carnet de socie - Liga Deportiva TTNB"});
+  }catch(e){ /* cancelado o no disponible */ }
+}
+const nm = lado => "carnet-ttnb-"+current.socie+"-"+lado+".png";
+if(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]})) $("share").hidden=false;
+$("share").onclick=share;
+$("go").onclick=search;
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")search();});
+$("d-f").onclick=()=>save(current.f,nm("frente"));
+$("d-b").onclick=()=>save(current.b,nm("dorso"));
+$("d-both").onclick=async()=>{await save(current.f,nm("frente")); setTimeout(()=>save(current.b,nm("dorso")),400);};
+</script>
+</body>
+</html>
