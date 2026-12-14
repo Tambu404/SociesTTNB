@@ -230,6 +230,10 @@ async function cargarBanners(){
   });
   box.hidden=!items.length;
 }
+function sinCarnet(err){
+  $("res").style.display="none";
+  err.innerHTML='No se encontró el carnet o puede haber datos faltantes. Comunicate por mail a <a href="mailto:ligadeportivattnb@gmail.com?subject='+encodeURIComponent("Carnet de socie: datos faltantes")+'">ligadeportivattnb@gmail.com</a>.';
+}
 async function search(){
   const err=$("err"); err.textContent="";
   const n=digits($("q").value);
@@ -238,12 +242,12 @@ async function search(){
   try{ data=await load(); }catch(e){ console.error("Error al cargar la planilla:",e); err.textContent="No pudimos cargar la lista de socies ("+e.message+"). Probá de nuevo en unos minutos."; return; }
   const s=data.find(r=>digits(F.dni(r))===n||digits(F.socie(r))===n);
   if(!s&&loadErr){ $("res").style.display="none"; err.textContent="No pudimos cargar la lista de socies ("+loadErr+"). Probá de nuevo en unos minutos."; return; }
-  if(s&&(!F.frente(s)||!F.dorso(s))){ $("res").style.display="none"; err.textContent="Encontramos tu número, pero todavía falta cargar las imágenes de tu carnet en la planilla."; return; }
+  if(s&&(!F.frente(s)||!F.dorso(s))){ sinCarnet(err); return; }
   if(!s){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
   current={socie:F.socie(s)||n, f:src(F.frente(s)), b:src(F.dorso(s))};
   const cargarImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=u;});
   try{ await Promise.all([cargarImg(current.f),cargarImg(current.b)]); }
-  catch(e){ $("res").style.display="none"; err.innerHTML='Encontramos tu número, pero todavía no está subido el archivo de tu carnet. <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! Estoy en la lista de socies pero no me aparece mi carnet en la web.")+'" target="_blank" rel="noopener">Escribinos por WhatsApp</a>.'; return; }
+  catch(e){ sinCarnet(err); return; }
   $("imf").src=current.f; $("imb").src=current.b; setRot(0,false);
   $("res").style.display="block"; $("res").scrollIntoView({behavior:"smooth"}); cargarBanners();
 }
