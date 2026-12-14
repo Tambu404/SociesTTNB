@@ -232,7 +232,7 @@ async function cargarBanners(){
 }
 function sinCarnet(err){
   $("res").style.display="none";
-  err.innerHTML='No se encontró el carnet o puede haber datos faltantes. Comunicate por mail a <a href="mailto:ligadeportivattnb@gmail.com?subject='+encodeURIComponent("Carnet de socie: datos faltantes")+'">ligadeportivattnb@gmail.com</a>.';
+  err.innerHTML='Tu carnet no esta disponible aún ya que nos faltan algunos datos del mismo. Comunicate por mail a <a href="mailto:ligadeportivattnb@gmail.com?subject='+encodeURIComponent("Carnet de socie: datos faltantes")+'">ligadeportivattnb@gmail.com</a>.';
 }
 async function search(){
   const err=$("err"); err.textContent="";
