@@ -47,6 +47,15 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
 .face.back{transform:rotateY(180deg)}
 .turnbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:var(--muted);font-size:14px}
 @media (prefers-reduced-motion:reduce){.inner{transition:none}}
+.ben{margin-top:28px}
+.ben h2{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:30px;letter-spacing:1px;margin:0 0 2px}
+.ben p{color:var(--muted);margin:0 0 12px;font-size:14px}
+.bn{display:block;border-radius:14px;overflow:hidden;margin-bottom:12px;text-decoration:none;color:#231532}
+.bn img{display:block;width:100%;height:auto}
+.bn.t{padding:20px 18px;min-height:104px;display:flex;flex-direction:column;justify-content:center}
+.bn.t b{font:400 38px/1 'Bebas Neue',Impact,sans-serif;letter-spacing:1px}
+.bn.t span{font-weight:600;font-size:16px;margin-top:6px}
+a.bn:hover{filter:brightness(.96)}
 .dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .dl button{flex:1 1 140px}
 .err a{color:var(--accent);font-weight:600}
@@ -63,7 +72,7 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
 <main>
 <img id="logo" src="logo.png" alt="Logo de la Liga Deportiva TTNB" onerror="this.style.display='none'">
 <h1>Carnet de Socie</h1>
-<p class="sub">Liga Deportiva Travesti, Trans y No Binaria. Ingresá tu DNI o tu número de socie para ver y descargar tu carnet.</p>
+<p class="sub">Ingresá tu DNI o número de socie para ver y descargar tu carnet.</p>
 <div class="box">
   <label for="q">DNI o N.º de socie</label>
   <div class="row">
@@ -84,6 +93,11 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
     <button type="button" class="alt" id="d-both">Descargar ambos</button>
     <button type="button" id="share" hidden>Compartir</button>
   </div>
+  <section class="ben" id="ben" hidden>
+    <h2>BENEFICIOS PARA SOCIES</h2>
+    <p>Beneficios exclusivos en Emprendimientos TTNB Amigues exclusivos con tu carnet.</p>
+    <div id="benlist"></div>
+  </section>
 </section>
 </main>
 <footer>
@@ -98,6 +112,18 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
    "frente" y "dorso" pueden ser un nombre de archivo (se busca en la carpeta CARPETA) o un link completo a la imagen. */
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTXoBunjyzV5zb_0-3pxRHT8OIAVw1BtX8Od1OxHOPk-Fw13hS3MzjUwivse_OXzC-S-YWx2HfeJTqE/pubhtml";           // ← pegá acá el link del CSV
 const CARPETA = "carnets/";
+
+/* ---- BANNERS DE BENEFICIOS ----
+   Van en OTRA pestaña del mismo Google Sheets, con columnas: nombre | beneficio | link | imagen
+   - imagen (opcional): nombre de archivo en la carpeta CARPETA_BANNERS o link completo. Si está vacía o no carga, se arma un banner de color con nombre + beneficio.
+   - link (opcional): a dónde lleva el banner al tocarlo.
+   Para conectar la pestaña: abrila en Google Sheets, copiá el número que aparece en la dirección después de "gid=" y pegalo en BANNERS_GID.
+   (Alternativa: pegá un link o archivo CSV completo en BANNERS_URL.) */
+const BANNERS_GID = "";
+const BANNERS_URL = "";
+const CARPETA_BANNERS = "banners/";
+const COLORES = ["#f28db6","#5fb8e8","#ffd84d","#a78bdb"]; // rosa, celeste, amarillo, violeta
+const DEMO_BANNERS = "nombre,beneficio,link,imagen\nTienda TTNB,Merch oficial de la Liga,,\nEmprendimiento de ejemplo,10% de descuento con tu carnet,,\nOtro emprendimiento,2x1 para socies,,\nUn beneficio más,Consultá condiciones,,";
 const DEMO = "dni,socie,frente,dorso\n00000000,0000,0000-frente.png,0000-dorso.png"; // se usa si SHEET_CSV_URL está vacío
 
 const $ = id => document.getElementById(id);
@@ -170,6 +196,40 @@ const pick=(r,names)=>{const k=Object.keys(r).find(k=>names.some(n=>k.includes(n
 const F={dni:r=>pick(r,["dni","documento"]),socie:r=>pick(r,["socie","socio","socia","numero","nro"]),frente:r=>pick(r,["frente"]),dorso:r=>pick(r,["dorso"])};
 const src = v => /^(https?:)?\/\//.test(v)||v.startsWith("/")?v:CARPETA+v;
 
+function bannersUrl(){
+  if(BANNERS_URL) return csvUrl(BANNERS_URL);
+  const m=SHEET_CSV_URL.match(/\/spreadsheets\/d\/e\/([^\/?#]+)/);
+  if(BANNERS_GID && m) return "https://docs.google.com/spreadsheets/d/e/"+m[1]+"/pub?output=csv&gid="+BANNERS_GID+"&single=true";
+  return "";
+}
+const srcB = v => /^(https?:)?\/\//.test(v)||v.startsWith("/")?v:CARPETA_BANNERS+v;
+let bannersListo=false;
+async function cargarBanners(){
+  if(bannersListo) return; bannersListo=true;
+  const box=$("ben"), list=$("benlist"); let txt="";
+  try{
+    if(!SHEET_CSV_URL||SOLO_DEMO||loadErr) txt=DEMO_BANNERS;
+    else{
+      const u=bannersUrl(); if(!u){ box.hidden=true; return; }
+      const r=await fetch(u); if(!r.ok) throw new Error("HTTP "+r.status);
+      txt=await r.text(); if(/^\s*</.test(txt)) throw new Error("la pestaña de banners no está publicada como CSV");
+    }
+  }catch(e){ console.error("Banners:",e); box.hidden=true; return; }
+  const items=parseCSV(txt).map(r=>({n:pick(r,["nombre","emprendimiento"]),b:pick(r,["beneficio","descuento"]),l:pick(r,["link","enlace","url"]),i:pick(r,["imagen","banner","foto"])})).filter(x=>x.n||x.i);
+  list.textContent="";
+  items.forEach((x,k)=>{
+    const ok=/^(https?:\/\/|mailto:)/i.test(x.l);
+    const el=document.createElement(ok?"a":"div"); el.className="bn";
+    if(ok){ el.href=x.l; el.target="_blank"; el.rel="noopener"; }
+    const texto=()=>{ el.className="bn t"; el.style.background=COLORES[k%COLORES.length]; el.textContent="";
+      const b=document.createElement("b"); b.textContent=(x.n||"").toUpperCase(); el.appendChild(b);
+      if(x.b){ const sp=document.createElement("span"); sp.textContent=x.b; el.appendChild(sp); } };
+    if(x.i){ const im=document.createElement("img"); im.alt=x.n+(x.b?" – "+x.b:""); im.loading="lazy"; im.onerror=texto; im.src=srcB(x.i); el.appendChild(im); }
+    else texto();
+    list.appendChild(el);
+  });
+  box.hidden=!items.length;
+}
 async function search(){
   const err=$("err"); err.textContent="";
   const n=digits($("q").value);
@@ -182,7 +242,7 @@ async function search(){
   if(!s){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
   current={socie:F.socie(s)||n, f:src(F.frente(s)), b:src(F.dorso(s))};
   $("imf").src=current.f; $("imb").src=current.b; setRot(0,false);
-  $("res").style.display="block"; $("res").scrollIntoView({behavior:"smooth"});
+  $("res").style.display="block"; $("res").scrollIntoView({behavior:"smooth"}); cargarBanners();
 }
 async function save(url,name){
   try{
