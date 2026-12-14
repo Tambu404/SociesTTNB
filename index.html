@@ -39,6 +39,14 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
 #res{display:none;margin-top:20px}
 .lbl{font-family:'Bebas Neue',Impact,sans-serif;font-size:22px;letter-spacing:1px;margin:14px 0 6px;color:var(--muted)}
 .cardimg{width:100%;height:auto;aspect-ratio:1016/638;border-radius:3.2%;box-shadow:0 4px 18px rgba(0,0,0,.25);display:block;background:var(--line)}
+.flip{perspective:1400px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.flip:active{cursor:grabbing}
+.inner{position:relative;width:100%;aspect-ratio:1016/638;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.inner.drag{transition:none}
+.face{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;-webkit-user-drag:none;pointer-events:none}
+.face.back{transform:rotateY(180deg)}
+.turnbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){.inner{transition:none}}
 .dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .dl button{flex:1 1 140px}
 .err a{color:var(--accent);font-weight:600}
@@ -65,8 +73,11 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
   <div class="err" id="err" role="alert"></div>
 </div>
 <section id="res">
-  <div class="lbl">FRENTE</div><img class="cardimg" id="imf" alt="Frente del carnet">
-  <div class="lbl">DORSO</div><img class="cardimg" id="imb" alt="Dorso del carnet">
+  <div class="flip" id="flip"><div class="inner" id="inner">
+    <img class="cardimg face front" id="imf" alt="Frente del carnet" draggable="false">
+    <img class="cardimg face back" id="imb" alt="Dorso del carnet" draggable="false">
+  </div></div>
+  <div class="turnbar"><span id="lado">Frente · deslizá para girar</span><button type="button" class="alt" id="turn">Girar carnet</button></div>
   <div class="dl">
     <button type="button" id="d-f">Descargar frente</button>
     <button type="button" id="d-b">Descargar dorso</button>
@@ -90,7 +101,11 @@ const CARPETA = "carnets/";
 const DEMO = "dni,socie,frente,dorso\n00000000,0000,0000-frente.png,0000-dorso.png"; // se usa si SHEET_CSV_URL está vacío
 
 const $ = id => document.getElementById(id);
-if(!SHEET_CSV_URL){ const d=document.createElement("div"); d.style.cssText="background:#ffe08a;color:#3a2a00;padding:8px 12px;font:600 13px Montserrat,sans-serif;text-align:center"; d.textContent="MODO DEMOSTRACIÓN: falta pegar el link de la planilla en SHEET_CSV_URL (solo funciona el DNI 00000000)."; document.body.prepend(d); }
+function aviso(t){ const d=document.createElement("div"); d.style.cssText="background:#ffe08a;color:#3a2a00;padding:8px 12px;font:600 13px Montserrat,sans-serif;text-align:center"; d.textContent=t; document.body.prepend(d); }
+const SOLO_DEMO = /[?&]demo\b/.test(location.search);
+let loadErr = "";
+if(!SHEET_CSV_URL) aviso("MODO DEMOSTRACIÓN: falta pegar el link de la planilla en SHEET_CSV_URL (solo funciona el DNI 00000000).");
+else if(SOLO_DEMO) aviso("MODO DEMOSTRACIÓN: solo funciona el DNI 00000000.");
 (function(){
   const root=document.documentElement;
   try{ const t=localStorage.getItem("tema"); if(t) root.dataset.theme=t; }catch(e){}
@@ -127,11 +142,27 @@ function csvUrl(u){
   if(m) return "https://docs.google.com/spreadsheets/d/"+m[1]+"/gviz/tq?tqx=out:csv"+(gid?"&gid="+gid:"");
   return u;
 }
+function candidatos(u){
+  const base=csvUrl(u), out=[base];
+  const m=u.match(/\/spreadsheets\/d\/e\/([^\/?#]+)/);
+  if(m){ out.push("https://docs.google.com/spreadsheets/d/e/"+m[1]+"/pub?output=csv&single=true&gid=0"); }
+  return out;
+}
+async function traer(u){
+  const fallos=[];
+  for(const c of candidatos(u)){
+    try{ const r=await fetch(c); if(!r.ok) throw new Error("HTTP "+r.status); const t=await r.text(); if(/^\s*</.test(t)) throw new Error("la hoja no está publicada como CSV"); return t; }
+    catch(e){ console.error("Falló",c,e); fallos.push(e.message==="Failed to fetch"?"el navegador bloqueó la conexión":e.message); }
+  }
+  throw new Error(fallos[0]);
+}
 async function load(){
   if(rows) return rows;
   let txt=DEMO;
-  if(SHEET_CSV_URL){ const r=await fetch(csvUrl(SHEET_CSV_URL)); if(!r.ok) throw new Error("HTTP "+r.status); txt=await r.text(); }
-  if(/^\s*</.test(txt)) throw new Error("el link no devuelve un CSV; la hoja no está publicada");
+  if(SHEET_CSV_URL && !SOLO_DEMO){
+    try{ txt=await traer(SHEET_CSV_URL); }
+    catch(e){ loadErr=e.message; txt=DEMO; aviso("No se pudo leer la planilla ("+loadErr+"). Mostrando solo el carnet de prueba: DNI 00000000."); }
+  }
   rows = parseCSV(txt); console.log("Columnas detectadas:", rows[0]?Object.keys(rows[0]):[], "Filas:", rows.length); return rows;
 }
 const digits = s => { const d=String(s).replace(/\D/g,"").replace(/^0+/,""); return d===""&&/\d/.test(s)?"0":d; };
@@ -144,12 +175,13 @@ async function search(){
   const n=digits($("q").value);
   if(!n){ err.textContent="Ingresá tu DNI o tu número de socie."; return; }
   let data;
-  try{ data=await load(); }catch(e){ console.error("Error al cargar la planilla:",e); err.textContent="No pudimos cargar la lista de socies ("+(e.message==="Failed to fetch"?"no se pudo conectar con Google Sheets":e.message)+"). Probá de nuevo en unos minutos."; return; }
+  try{ data=await load(); }catch(e){ console.error("Error al cargar la planilla:",e); err.textContent="No pudimos cargar la lista de socies ("+e.message+"). Probá de nuevo en unos minutos."; return; }
   const s=data.find(r=>digits(F.dni(r))===n||digits(F.socie(r))===n);
+  if(!s&&loadErr){ $("res").style.display="none"; err.textContent="No pudimos cargar la lista de socies ("+loadErr+"). Probá de nuevo en unos minutos."; return; }
   if(s&&(!F.frente(s)||!F.dorso(s))){ $("res").style.display="none"; err.textContent="Encontramos tu número, pero todavía falta cargar las imágenes de tu carnet en la planilla."; return; }
   if(!s){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
   current={socie:F.socie(s)||n, f:src(F.frente(s)), b:src(F.dorso(s))};
-  $("imf").src=current.f; $("imb").src=current.b;
+  $("imf").src=current.f; $("imb").src=current.b; setRot(0,false);
   $("res").style.display="block"; $("res").scrollIntoView({behavior:"smooth"});
 }
 async function save(url,name){
@@ -171,6 +203,33 @@ async function share(){
 const nm = lado => "carnet-ttnb-"+current.socie+"-"+lado+".png";
 if(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]})) $("share").hidden=false;
 $("share").onclick=share;
+/* ---- giro del carnet ---- */
+let rot=0;
+function setRot(r,anim=true){
+  rot=r; const el=$("inner");
+  el.classList.toggle("drag",!anim);
+  el.style.transform="rotateY("+r+"deg)";
+  const back=Math.round(r/180)%2!==0;
+  $("lado").textContent=(back?"Dorso":"Frente")+" · deslizá para girar";
+}
+$("turn").onclick=()=>setRot(rot+180);
+(function(){
+  const box=$("flip"); let x0=null,base=0,dx=0,w=1;
+  box.addEventListener("pointerdown",e=>{x0=e.clientX;base=rot;dx=0;w=box.getBoundingClientRect().width||1;try{box.setPointerCapture(e.pointerId);}catch(_){}});
+  box.addEventListener("pointermove",e=>{
+    if(x0===null) return; dx=e.clientX-x0;
+    $("inner").classList.add("drag");
+    $("inner").style.transform="rotateY("+(base+dx*180/w)+"deg)";
+  });
+  const end=()=>{
+    if(x0===null) return;
+    const tap=Math.abs(dx)<6, swipe=Math.abs(dx)>40;
+    const dir=dx<0?-1:1;
+    x0=null; $("inner").classList.remove("drag");
+    setRot(base+((tap||swipe)?(tap?180:dir*180):0));
+  };
+  box.addEventListener("pointerup",end); box.addEventListener("pointercancel",end);
+})();
 $("go").onclick=search;
 $("q").addEventListener("keydown",e=>{if(e.key==="Enter")search();});
 $("d-f").onclick=()=>save(current.f,nm("frente"));
