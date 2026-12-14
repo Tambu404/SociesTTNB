@@ -145,8 +145,7 @@ const srcB = v => /^(https?:)?\/\//.test(v)||v.startsWith("/")?v:CARPETA_BANNERS
 
 function sinCarnet(err){
   $("res").style.display="none";
-  err.innerHTML='No se encontró el carnet o puede haber datos faltantes.
-    Comunicate por mail a <a href="mailto:'+MAIL+'?subject='+encodeURIComponent("Carnet de socie: datos faltantes")+'">'+MAIL+'</a>.';
+  err.innerHTML='No se encontró el carnet o puede haber datos faltantes.Comunicate por mail a <a href="mailto:'+MAIL+'?subject='+encodeURIComponent("Carnet de socie: datos faltantes")+'">'+MAIL+'</a>.';
 }
 function renderBanners(lista){
   const box=$("ben"), list=$("benlist");
