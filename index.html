@@ -38,6 +38,8 @@ button.alt{background:transparent;color:var(--accent);border:1px solid var(--acc
 input{width:100%}
 label.rec{display:flex;align-items:center;gap:8px;font-weight:400;font-size:14px;margin:12px 0 14px;color:var(--muted)}
 label.rec input{width:auto;flex:none}
+.join{display:block;text-align:center;text-decoration:none;margin-top:14px;padding:12px 16px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:600}
+.join:hover{background:var(--accent);color:var(--btnfg)}
 .err{color:#d6336c;margin:10px 0 0;min-height:1.2em}
 #res{display:none;margin-top:20px}
 .lbl{font-family:'Bebas Neue',Impact,sans-serif;font-size:22px;letter-spacing:1px;margin:14px 0 6px;color:var(--muted)}
@@ -84,6 +86,7 @@ a.bn:hover{filter:brightness(.96)}
   <label class="rec" for="rec"><input type="checkbox" id="rec"> Recordar mis datos en este dispositivo</label>
   <button id="go" type="button" style="width:100%">Buscar</button>
   <div class="err" id="err" role="alert"></div>
+  <a class="join" href="https://docs.google.com/forms/d/e/1FAIpQLScdwrUs4AqDcSKrHRi5hqmclq0oC_9Gfd54ETFhSMMPRfBzJQ/viewform?usp=dialog" target="_blank" rel="noopener">¿Todavía no sos parte de La Liga? ¡Asociate!</a>
 </div>
 <section id="res">
   <div class="flip" id="flip"><div class="inner" id="inner">
@@ -112,7 +115,7 @@ a.bn:hover{filter:brightness(.96)}
 /* ============ CONFIGURACIÓN ============
    API_URL: dirección de la aplicación web de Google Apps Script (termina en /exec).
    Mientras esté vacía, la página funciona en modo demostración (DNI 00000000 + socie 0000). */
-const API_URL = "https://script.google.com/macros/s/AKfycbzMmzlg8qaxiozb6fKnsyaGMWyU6v9m57mDzwPVzpe1vEDT5heCyKsOADsd5vd56pk/exec";
+const API_URL = "";
 const CARPETA = "carnets/";            // solo para el modo demostración
 const CARPETA_BANNERS = "banners/";    // imágenes de banners (si no son un link completo)
 const MAIL = "ligadeportivattnb@gmail.com";
@@ -145,7 +148,7 @@ const srcB = v => /^(https?:)?\/\//.test(v)||v.startsWith("/")?v:CARPETA_BANNERS
 
 function sinCarnet(err){
   $("res").style.display="none";
-  err.innerHTML='No se encontró el carnet o puede haber datos faltantes.Comunicate por mail a <a href="mailto:'+MAIL+'?subject='+encodeURIComponent("Carnet de socie: datos faltantes")+'">'+MAIL+'</a>.';
+  err.innerHTML='No se encontró el carnet o puede haber datos faltantes. Comunicate por mail a <a href="mailto:'+MAIL+'?subject='+encodeURIComponent("Carnet de socie: datos faltantes")+'">'+MAIL+'</a>.';
 }
 function renderBanners(lista){
   const box=$("ben"), list=$("benlist");
