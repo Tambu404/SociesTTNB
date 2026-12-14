@@ -91,7 +91,7 @@ a.bn:hover{filter:brightness(.96)}
     <button type="button" id="d-f">Descargar frente</button>
     <button type="button" id="d-b">Descargar dorso</button>
     <button type="button" class="alt" id="d-both">Descargar ambos</button>
-    <button type="button" id="share" hidden>Compartir</button>
+    <button type="button" id="share">Compartir</button>
   </div>
   <section class="ben" id="ben" hidden>
     <h2>BENEFICIOS PARA SOCIES</h2>
@@ -241,6 +241,9 @@ async function search(){
   if(s&&(!F.frente(s)||!F.dorso(s))){ $("res").style.display="none"; err.textContent="Encontramos tu número, pero todavía falta cargar las imágenes de tu carnet en la planilla."; return; }
   if(!s){ $("res").style.display="none"; err.innerHTML='No encontramos ese DNI o número de socie. Revisá los datos o <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! No encuentro mi carnet de socie en la web de la Liga.")+'" target="_blank" rel="noopener">escribinos por WhatsApp</a>.'; return; }
   current={socie:F.socie(s)||n, f:src(F.frente(s)), b:src(F.dorso(s))};
+  const cargarImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=ok;i.onerror=no;i.src=u;});
+  try{ await Promise.all([cargarImg(current.f),cargarImg(current.b)]); }
+  catch(e){ $("res").style.display="none"; err.innerHTML='Encontramos tu número, pero todavía no está subido el archivo de tu carnet. <a href="https://wa.me/5491166424871?text='+encodeURIComponent("Hola! Estoy en la lista de socies pero no me aparece mi carnet en la web.")+'" target="_blank" rel="noopener">Escribinos por WhatsApp</a>.'; return; }
   $("imf").src=current.f; $("imb").src=current.b; setRot(0,false);
   $("res").style.display="block"; $("res").scrollIntoView({behavior:"smooth"}); cargarBanners();
 }
@@ -253,15 +256,20 @@ async function save(url,name){
     const a=document.createElement("a"); a.href=url; a.download=name; a.target="_blank"; a.click();
   }
 }
+function avisoCompartir(){
+  let n=$("sh-note");
+  if(!n){ n=document.createElement("p"); n.id="sh-note"; n.style.cssText="color:var(--muted);font-size:14px;margin:10px 0 0"; document.querySelector(".dl").after(n); }
+  n.textContent="Tu navegador no permite compartir imágenes desde acá. Usá \"Descargar\" y compartí los archivos desde tu galería.";
+}
 async function share(){
   try{
     const get=async(u,n)=>new File([await (await fetch(u)).blob()],n,{type:"image/png"});
     const files=[await get(current.f,nm("frente")),await get(current.b,nm("dorso"))];
-    await navigator.share({files,title:"Mi carnet de socie - Liga Deportiva TTNB"});
-  }catch(e){ /* cancelado o no disponible */ }
+    if(navigator.canShare&&navigator.canShare({files})) await navigator.share({files,title:"Mi carnet de socie - Liga Deportiva TTNB"});
+    else avisoCompartir();
+  }catch(e){ if(e&&e.name!=="AbortError") avisoCompartir(); }
 }
 const nm = lado => "carnet-ttnb-"+current.socie+"-"+lado+".png";
-if(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]})) $("share").hidden=false;
 $("share").onclick=share;
 /* ---- giro del carnet ---- */
 let rot=0;
